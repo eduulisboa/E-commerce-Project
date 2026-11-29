@@ -1,13 +1,18 @@
 import { PayloadAction, createSlice } from "@reduxjs/toolkit";
 
 import { User } from "../../types/type";
+import { loadFromStorage } from "../storage";
+import { TOKEN_KEY } from "../../api";
 
 type InitialState = {
   userInformation: User | null;
 };
 
 const initialState: InitialState = {
-  userInformation: null,
+  // Only restore the user if we still have a token for them
+  userInformation: localStorage.getItem(TOKEN_KEY)
+    ? loadFromStorage<User | null>("user", null)
+    : null,
 };
 
 const userSlice = createSlice({
@@ -16,6 +21,9 @@ const userSlice = createSlice({
   reducers: {
     setUserData: (state, action: PayloadAction<User>) => {
       state.userInformation = action.payload;
+    },
+    logout: (state) => {
+      state.userInformation = null;
     },
   },
 });

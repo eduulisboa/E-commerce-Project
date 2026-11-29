@@ -1,17 +1,25 @@
-import React from "react";
-import { ProductOrder } from "../../types/type";
+import { Box, Typography } from "@mui/material";
+
+import { OrderLine } from "../../types/type";
+import { formatPrice } from "../../api";
 
 type Prop = {
-  product: ProductOrder;
+  product: OrderLine;
 };
+
 export default function ProductOrderList({ product }: Prop) {
   return (
-    <div>
-        <div>
-         <img src={product.image} alt={product.title} width="80px" height="100px" />
-        </div>
-        <p>{product.title}</p>
-        <p>{product.quantity}</p>
-    </div>
+    <Box sx={{ display: "flex", gap: 2, alignItems: "center" }}>
+      <Box
+        component="img"
+        src={product.image}
+        alt={product.title}
+        sx={{ width: 48, height: 64, objectFit: "cover", borderRadius: 1 }}
+      />
+      <Typography sx={{ flex: 1 }}>{product.title}</Typography>
+      <Typography color="text.secondary">
+        {product.quantity} x {formatPrice(product.price)}
+      </Typography>
+    </Box>
   );
 }

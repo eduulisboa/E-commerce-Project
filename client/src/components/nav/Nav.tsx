@@ -1,156 +1,142 @@
 import { useState } from "react";
+import { Link as RouterLink, NavLink, useNavigate } from "react-router-dom";
+import {
+  AppBar,
+  Badge,
+  Box,
+  Button,
+  Container,
+  IconButton,
+  Menu,
+  MenuItem,
+  Toolbar,
+  Typography,
+} from "@mui/material";
+import MenuIcon from "@mui/icons-material/Menu";
 
 import NavProfile from "./NavProfile";
-
-import IconButton from "@mui/material/IconButton";
-import MenuIcon from "@mui/icons-material/Menu";
-import { Badge, BadgeProps, Box, Button, MenuItem, Typography } from "@mui/material";
-import { Link } from "react-router-dom";
-import Menu from "@mui/material/Menu";
-import AppBar from "@mui/material/AppBar";
-import Toolbar from "@mui/material/Toolbar";
-import Container from "@mui/material/Container";
-import { useSelector } from "react-redux";
-import { RootState } from "../../redux/store";
-
-import { styled } from '@mui/material/styles';
-
-
-const settings = [{path: "/profile", name: "Profile"}, {path: "/order", name: "Order"},{path: "/logout", name: "Logout"}];
+import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import { logout } from "../../redux/thunk/user";
 
 export default function Nav() {
-  const favoriteList = useSelector((state:RootState) => state.products.favorites)
-  const cartList = useSelector((state:RootState) => state.products.cart)
+  const favoriteCount = useAppSelector(
+    (state) => state.products.favorites.length
+  );
+  const cartCount = useAppSelector((state) =>
+    state.products.cart.reduce((sum, item) => sum + item.quantity, 0)
+  );
+  const user = useAppSelector((state) => state.users.userInformation);
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
 
   const pages = [
     { name: "Home", path: "/" },
     { name: "Products", path: "/products" },
-    { name: "Favorites", path: "/favorites", badge: favoriteList.length },
-    { name: "Cart", path: "/cart", badge: cartList.length },
-    { name: "Sign in", path: "/login" },
+    { name: "Favorites", path: "/favorites", badge: favoriteCount },
+    { name: "Cart", path: "/cart", badge: cartCount },
   ];
 
-
-  const StyledBadge = styled(Badge)<BadgeProps>(({ theme }) => ({
-    '& .MuiBadge-badge': {
-      right: -3,
-      top: 13,
-      border: `2px solid ${theme.palette.background.paper}`,
-      padding: '0 4px',
-    },
-  }));
-  
   const [anchorElNav, setAnchorElNav] = useState<null | HTMLElement>(null);
-  const [anchorElUser, setAnchorElUser] = useState<null | HTMLElement>(null);
 
-  const handleOpenNavMenu = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorElNav(event.currentTarget);
-  };
-  const handleOpenUserMenu = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorElUser(event.currentTarget);
-  };
-
-  const handleCloseNavMenu = () => {
+  function goTo(path: string) {
     setAnchorElNav(null);
-  };
+    navigate(path);
+  }
 
-  const handleCloseUserMenu = () => {
-    setAnchorElUser(null);
-  };
-
+  function handleLogout() {
+    dispatch(logout());
+    navigate("/");
+  }
 
   return (
-    <AppBar
-      position="static"
-      sx={{ backgroundColor: "primary.main", padding: "4px" }}
-    >
-      <Container maxWidth="xl">
-        <Toolbar disableGutters>
-        <Box sx={{ flexGrow: 1, display: { xs: "flex", md: "none" } }}>
-      <IconButton
-        size="large"
-        aria-label="account of current user"
-        aria-controls="menu-appbar"
-        aria-haspopup="true"
-        onClick={handleOpenNavMenu}
-        color="inherit"
-      >
-        <MenuIcon />
-      </IconButton>
-      <Menu
-        id="menu-appbar"
-        anchorEl={anchorElNav}
-        anchorOrigin={{
-          vertical: "bottom",
-          horizontal: "left",
-        }}
-        keepMounted
-        transformOrigin={{
-          vertical: "top",
-          horizontal: "left",
-        }}
-        open={Boolean(anchorElNav)}
-        onClose={handleCloseNavMenu}
-        sx={{
-          display: { xs: "block", md: "none" },
-        }}
-      >
-        {pages.map((page) => (
-          <MenuItem key={page.name} onClick={handleCloseNavMenu}>
-            <Typography textAlign="center">{page.name}</Typography>
-          </MenuItem>
-        ))}
-      </Menu>
-    </Box>
-      <Typography
-        variant="h6"
-        noWrap
-        component="a"
-        href="/"
-        sx={{
-          mr: 2,
-          display: { xs: "none", md: "flex" },
-          fontWeight: 700,
-          letterSpacing: ".3rem",
-          color: "inherit",
-          textDecoration: "none",
-        }}
-      >
-        <img src="https://i.ibb.co/8gt5Kb2/logo-color.png" alt="Logo" height="40px" width="40px" />
-      </Typography>
-          <Box
-      sx={{
-        flexGrow: 1,
-        display: { xs: "none", md: "flex" },
-        justifyContent: "space-around",
-      }}
-    >
-      {pages.map((page) => (
-        <Link to={`${page.path}`} style={{ textDecoration: "none" }}>
-          <StyledBadge  badgeContent={page.badge} color="secondary">
-            <Button
-              key={page.name}
-              onClick={handleCloseNavMenu}
-              variant="text"
-
-              sx={{
-                color: "white",
-                display: "flex",
-                fontWeight: "700",
-              }}
+    <AppBar position="sticky" elevation={1}>
+      <Container maxWidth="lg">
+        <Toolbar disableGutters sx={{ gap: 2 }}>
+          {/* Mobile menu (its items used to do nothing when clicked) */}
+          <Box sx={{ display: { xs: "flex", md: "none" } }}>
+            <IconButton
+              size="large"
+              aria-label="open navigation menu"
+              onClick={(event) => setAnchorElNav(event.currentTarget)}
+              color="inherit"
             >
-                  {page.name}
+              <MenuIcon />
+            </IconButton>
+            <Menu
+              anchorEl={anchorElNav}
+              open={Boolean(anchorElNav)}
+              onClose={() => setAnchorElNav(null)}
+            >
+              {pages.map((page) => (
+                <MenuItem key={page.name} onClick={() => goTo(page.path)}>
+                  <Badge badgeContent={page.badge} color="secondary">
+                    <Typography sx={{ pr: page.badge ? 1.5 : 0 }}>
+                      {page.name}
+                    </Typography>
+                  </Badge>
+                </MenuItem>
+              ))}
+            </Menu>
+          </Box>
+
+          <Box
+            component={RouterLink}
+            to="/"
+            sx={{ display: "flex", alignItems: "center" }}
+          >
+            <img
+              src="https://i.ibb.co/8gt5Kb2/logo-color.png"
+              alt="Home"
+              height="40"
+              width="40"
+            />
+          </Box>
+
+          <Box
+            sx={{
+              flexGrow: 1,
+              display: { xs: "none", md: "flex" },
+              justifyContent: "center",
+              gap: 1,
+            }}
+          >
+            {pages.map((page) => (
+              <Button
+                key={page.name}
+                component={NavLink}
+                to={page.path}
+                end={page.path === "/"}
+                sx={{
+                  color: "white",
+                  fontWeight: 700,
+                  opacity: 0.85,
+                  "&.active": { opacity: 1, borderBottom: "2px solid white" },
+                  borderRadius: 0,
+                }}
+              >
+                <Badge badgeContent={page.badge} color="secondary">
+                  <Box component="span" sx={{ pr: page.badge ? 1.5 : 0 }}>
+                    {page.name}
+                  </Box>
+                </Badge>
+              </Button>
+            ))}
+          </Box>
+
+          <Box sx={{ flexGrow: { xs: 1, md: 0 } }} />
+
+          {user ? (
+            <NavProfile user={user} onLogout={handleLogout} />
+          ) : (
+            <Button
+              component={RouterLink}
+              to="/login"
+              variant="outlined"
+              color="inherit"
+            >
+              Sign in
             </Button>
-            </StyledBadge>
-        </Link>
-      ))}
-    </Box>
-          <NavProfile
-            handleOpenUserMenu={handleOpenUserMenu}
-            anchorElUser={anchorElUser}
-            handleCloseUserMenu={handleCloseUserMenu}
-            settings={settings}
-          />
+          )}
         </Toolbar>
       </Container>
     </AppBar>

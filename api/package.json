@@ -1,7 +1,7 @@
 {
   "name": "api",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "dist/server.js",
   "license": "MIT",
   "dependencies": {
     "@types/bcrypt": "^5.0.0",
@@ -24,12 +24,15 @@
     "typescript": "^5.1.6"
   },
   "scripts": {
-    "start": "nodemon --watch \"src/*\" --ext \"ts,json\" --ignore \"src//.spec.ts\" --exec \"ts-node src/server.ts\""
+    "dev": "nodemon --watch src --ext ts,json --exec ts-node src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "seed": "ts-node src/seed.ts"
   },
   "devDependencies": {
     "@types/passport-google-id-token": "^0.4.0"
   },
   "engines": {
-    "node": ">=14.20.1"
-    }
+    "node": ">=18"
+  }
 }

@@ -1,13 +1,18 @@
 import { Router } from "express";
-import passport from "passport";
 
-import { createUser, logInWithPassword, updateUserController } from "../controllers/users";
+import {
+  createUser,
+  getMe,
+  logInWithPassword,
+  updateUserController,
+} from "../controllers/users";
+import { requireAuth, requireSameUser } from "../middlewares/auth";
 
 const router = Router();
 
 router.post("/", createUser);
-
 router.post("/login", logInWithPassword);
-router.put("/:id",passport.authenticate("jwt", { session: false }),updateUserController);
+router.get("/me", requireAuth, getMe);
+router.put("/:id", requireAuth, requireSameUser, updateUserController);
 
 export default router;

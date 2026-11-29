@@ -4,7 +4,9 @@ export default class ApiError extends Error {
     readonly message: string,
     readonly source?: Error
   ) {
-    super();
+    super(message);
+    // Needed so `instanceof ApiError` works when TypeScript compiles to ES5
+    Object.setPrototypeOf(this, new.target.prototype);
   }
 }
 
@@ -41,5 +43,11 @@ export class UnauthorizedError extends ApiError {
 export class BadRequestError extends ApiError {
   constructor(readonly message: string = "Bad Request", source?: Error | any) {
     super(400, message, source);
+  }
+}
+
+export class ConflictError extends ApiError {
+  constructor(readonly message: string = "Conflict", source?: Error | any) {
+    super(409, message, source);
   }
 }
