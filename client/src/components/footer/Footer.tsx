@@ -26,8 +26,7 @@ export default function Footer() {
               About Us
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              We are XYZ company, dedicated to providing the best service to our
-              customers.
+              Quality art supplies for professionals and DIY lovers alike.
             </Typography>
           </Grid>
           <Grid item xs={12} sm={4}>
@@ -67,7 +66,7 @@ export default function Footer() {
           <Typography variant="body2" color="text.secondary" align="center">
             {"Copyright © "}
             <Link color="inherit" href="https://github.com/eduulisboa">
-              Your Website
+              Eduardo Lisboa
             </Link>{" "}
             {new Date().getFullYear()}
             {"."}

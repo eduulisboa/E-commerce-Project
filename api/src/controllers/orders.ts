@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 
 import orderServices from "../services/orders";
-import Order from "../models/Order";
 
 export const createOrderController = async (
   req: Request,
@@ -9,12 +8,11 @@ export const createOrderController = async (
   next: NextFunction
 ) => {
   try {
-    const newOrder = new Order({
-      userId: req.params.id,
-      products: req.body.productList,
-    });
-    const order = await orderServices.createOrder(newOrder);
-    res.json(order);
+    const order = await orderServices.createOrder(
+      req.params.id,
+      req.body.productList
+    );
+    res.status(201).json(order);
   } catch (error) {
     next(error);
   }
@@ -26,8 +24,7 @@ export const getOrderListByUserId = async (
   next: NextFunction
 ) => {
   try {
-    const userId = req.params.id;
-    const orderList = await orderServices.getOrderByUserId(userId);
+    const orderList = await orderServices.getOrderByUserId(req.params.id);
     res.status(200).json(orderList);
   } catch (error) {
     next(error);
