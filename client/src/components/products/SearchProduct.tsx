@@ -1,23 +1,33 @@
-import React, {  useState } from 'react'
-import { useDispatch } from 'react-redux'
+import { InputAdornment, TextField } from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
 
-import TextField from '@mui/material/TextField';
-
-import { productActions } from '../../redux/slice/products'
-
+import { productActions } from "../../redux/slice/products";
+import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 
 export default function SearchProduct() {
-    const [userInput, setUserInput] = useState('')
-    const dispatch = useDispatch()
+  const dispatch = useAppDispatch();
+  const query = useAppSelector((state) => state.products.searchQuery);
 
-    function onChangeHandler(event: React.ChangeEvent<HTMLInputElement>) {
-        setUserInput(event.target.value)
-        dispatch(productActions.searchProducts(userInput))
-    }
+  // Before, this dispatched the OLD state value (setState is async), so the
+  // search was always one letter behind what you typed.
+  function onChangeHandler(event: React.ChangeEvent<HTMLInputElement>) {
+    dispatch(productActions.searchProducts(event.target.value));
+  }
 
   return (
-    <div className='search'>
-      <TextField onChange={onChangeHandler} id="Search-basic" label="Search" variant="filled" />
-    </div>
-  )
+    <TextField
+      fullWidth
+      value={query}
+      onChange={onChangeHandler}
+      placeholder="Search products or categories..."
+      InputProps={{
+        startAdornment: (
+          <InputAdornment position="start">
+            <SearchIcon />
+          </InputAdornment>
+        ),
+      }}
+      sx={{ mb: 3, bgcolor: "background.paper" }}
+    />
+  );
 }

@@ -1,14 +1,16 @@
-import axios from "axios"
-
-import { productActions } from "../slice/products"
-import { AppDispatch } from "../store"
-
-const url = "https://backend-fqad.onrender.com/products/"
+import api, { getErrorMessage } from "../../api";
+import { productActions } from "../slice/products";
+import { AppDispatch } from "../store";
 
 export function fetchProductData() {
-    return (dispatch:AppDispatch) => {
-        axios
-        .get(url)
-        .then((data) => dispatch(productActions.setProductData(data.data)))
+  return async (dispatch: AppDispatch) => {
+    dispatch(productActions.setLoading());
+    try {
+      const response = await api.get("/products");
+      dispatch(productActions.setProductData(response.data));
+    } catch (error) {
+      // Before, a failed request left the spinner running forever
+      dispatch(productActions.setError(getErrorMessage(error)));
     }
+  };
 }

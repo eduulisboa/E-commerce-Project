@@ -1,72 +1,103 @@
-import { NextFunction, Request, Response, Router } from "express";
-import bcrypt from 'bcrypt'
+import { NextFunction, Request, Response } from "express";
+import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import dotenv from "dotenv";
 
-import User from "../models/User";
+import User, { UserDocument } from "../models/User";
 import UserServices from "../services/users";
-import { UnauthorizedError } from "../helpers/apiError";
+import {
+  BadRequestError,
+  ConflictError,
+  UnauthorizedError,
+} from "../helpers/apiError";
+import { currentUser } from "../middlewares/auth";
 
-export const createUser = async (  request: Request,  response: Response, next: NextFunction) => {
-  const { email, password } = request.body
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const signToken = (user: UserDocument) =>
+  jwt.sign(
+    { _id: user.id, email: user.email },
+    process.env.JWT_SECRET as string,
+    { expiresIn: "7d" }
+  );
+
+export const createUser = async (
+  request: Request,
+  response: Response,
+  next: NextFunction
+) => {
   try {
+    const { email, password, firstName, lastName } = request.body;
 
-    const salt = await bcrypt.genSalt(10)
-    const hashedPassword = await bcrypt.hash(password, salt)
+    if (typeof email !== "string" || !EMAIL_REGEX.test(email)) {
+      throw new BadRequestError("Please enter a valid email address");
+    }
+    if (typeof password !== "string" || password.length < 6) {
+      throw new BadRequestError("Password must be at least 6 characters");
+    }
+    if (await UserServices.findUserByEmail(email)) {
+      throw new ConflictError("An account with this email already exists");
+    }
 
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // firstName/lastName were sent by the form but never saved before
     const userInformation = new User({
       email,
       password: hashedPassword,
+      firstName,
+      lastName,
     });
     const newUser = await UserServices.createUserService(userInformation);
-    response.status(200).json(newUser);
+    response.status(201).json(newUser);
   } catch (error) {
     next(error);
   }
 };
 
-dotenv.config();
-const JWT_SECRET = process.env.JWT_SECRET as string;
-
-export const logInWithPassword = async (request: Request, response: Response, next: NextFunction) => {
-  const { email, password } = request.body
+export const logInWithPassword = async (
+  request: Request,
+  response: Response,
+  next: NextFunction
+) => {
   try {
+    const { email, password } = request.body;
+    if (typeof email !== "string" || typeof password !== "string") {
+      throw new BadRequestError("Email and password are required");
+    }
+
     const userData = await UserServices.findUserByEmail(email);
-    if (!userData) {
-      response.status(403).json({ message: "user do not have account yet" });
-      return;
+    // Same message for wrong email and wrong password, so attackers can't
+    // find out which emails are registered
+    if (!userData || !(await bcrypt.compare(password, userData.password))) {
+      throw new UnauthorizedError("Wrong email or password");
     }
 
-    const hashedPassword =  userData.password
-    const isCorrectPassword = await  bcrypt.compare(password, hashedPassword)
-
-    if (!isCorrectPassword) {
-      throw new UnauthorizedError()
-    }
-
-    const token = jwt.sign(
-      {
-        email: userData.email,
-        _id: userData._id,
-      },
-      JWT_SECRET,
-      { expiresIn: "1h" }
-    );
-
-    response.json({ userData, token });
+    response.json({ userData, token: signToken(userData) });
   } catch (error) {
     next(error);
   }
 };
 
-export const updateUserController = async (request: Request, response: Response, next: NextFunction) => {
+// Lets the frontend restore the session after a page refresh
+export const getMe = (request: Request, response: Response) => {
+  response.json(currentUser(request));
+};
+
+export const updateUserController = async (
+  request: Request,
+  response: Response,
+  next: NextFunction
+) => {
   try {
-  const update = request.body;
-  const userId = request.params.id;
-  const updatedUser = await UserServices.updateUser(userId, update);
-  response.status(200).json(updatedUser)
+    // Only allow safe fields. Before, the whole body was passed to the
+    // database, so a user could overwrite their email, password or role.
+    const { firstName, lastName } = request.body;
+    const updatedUser = await UserServices.updateUser(request.params.id, {
+      firstName,
+      lastName,
+    });
+    response.status(200).json(updatedUser);
+  } catch (error) {
+    next(error);
   }
-  catch (error) {
-    next(error)
-  }
-}
+};

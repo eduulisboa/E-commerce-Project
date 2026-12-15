@@ -1,127 +1,116 @@
-import React, { useState }  from 'react';
-import Avatar from '@mui/material/Avatar';
-import Button from '@mui/material/Button';
-import CssBaseline from '@mui/material/CssBaseline';
-import TextField from '@mui/material/TextField';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import Checkbox from '@mui/material/Checkbox';
-import Link from '@mui/material/Link';
-import Grid from '@mui/material/Grid';
-import Box from '@mui/material/Box';
-import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
-import Typography from '@mui/material/Typography';
-import Container from '@mui/material/Container';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
-import { useNavigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
-import axios from 'axios';
-import { userActions } from '../../redux/slice/user';
+import { useState } from "react";
+import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
+import {
+  Alert,
+  Avatar,
+  Box,
+  Button,
+  Container,
+  Link,
+  Paper,
+  TextField,
+  Typography,
+} from "@mui/material";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 
+import api, { getErrorMessage } from "../../api";
+import { useAppDispatch } from "../../redux/hooks";
+import { login } from "../../redux/thunk/user";
 
-const defaultTheme = createTheme();
-
-export default function SignIn() {
+export default function LogInForm() {
   const [userInformation, setUserInformation] = useState({
     email: "",
     password: "",
   });
-
-  function getUserEmail(event: React.ChangeEvent<HTMLInputElement>) {
-    setUserInformation({ ...userInformation, email: event.target.value });
-  }
-
-  function getUserPassword(event: React.ChangeEvent<HTMLInputElement>) {
-    setUserInformation({ ...userInformation, password: event.target.value });
-  }
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const navigate = useNavigate();
-  const dispatch = useDispatch();
+  const location = useLocation();
+  const dispatch = useAppDispatch();
+  const redirectTo =
+    (location.state as { from?: string } | null)?.from || "/profile";
 
-  function onClickHandler() {
-    const endpoint = "https://backend-fqad.onrender.com/users/login";
+  function onChange(event: React.ChangeEvent<HTMLInputElement>) {
+    setUserInformation({
+      ...userInformation,
+      [event.target.name]: event.target.value,
+    });
+  }
 
-    axios
-      .post(endpoint, userInformation)
-      .then((res) => {
-        if (res.status === 200) {
-          dispatch(userActions.setUserData(res.data.userData));
-          const userToken = res.data.token;
-          localStorage.setItem("userToken", userToken);
-          navigate(`/users`);
-        }
-        console.log(res.data);
-      })
-      .catch((error) => console.log(error));
+  // A real form submit, so pressing Enter works too
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const res = await api.post("/users/login", userInformation);
+      dispatch(login(res.data.userData, res.data.token));
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      // Errors used to only go to console.log, so the user saw nothing
+      setError(getErrorMessage(err));
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
-    <ThemeProvider theme={defaultTheme}>
-      <Container component="main" maxWidth="xs">
-        <CssBaseline />
-        <Box
-          sx={{
-            marginTop: 8,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-          }}
-        >
-          <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
+    <Container maxWidth="xs">
+      <Paper variant="outlined" sx={{ p: 4, mt: 4 }}>
+        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <Avatar sx={{ m: 1, bgcolor: "secondary.main" }}>
             <LockOutlinedIcon />
           </Avatar>
           <Typography component="h1" variant="h5">
             Sign in
           </Typography>
-          <Box component="form" noValidate sx={{ mt: 1 }}>
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              id="email"
-              label="Email Address"
-              name="email"
-              autoComplete="email"
-              autoFocus
-              onChange={getUserEmail}
-            />
-            <TextField
-              margin="normal"
-              required
-              fullWidth
-              name="password"
-              label="Password"
-              type="password"
-              id="password"
-              autoComplete="current-password"
-              onChange={getUserPassword}
-            />
-            <FormControlLabel
-              control={<Checkbox value="remember" color="primary" />}
-              label="Remember me"
-            />
-            <Button
-              fullWidth
-              variant="contained"
-              sx={{ mt: 3, mb: 2 }}
-              onClick={onClickHandler}
-            >
-              Log In
-            </Button>
-            <Grid container>
-              <Grid item xs>
-                <Link href="#" variant="body2">
-                  Forgot password?
-                </Link>
-              </Grid>
-              <Grid item>
-                <Link href="/register" variant="body2">
-                  {"Don't have an account? Sign Up"}
-                </Link>
-              </Grid>
-            </Grid>
-          </Box>
         </Box>
-      </Container>
-    </ThemeProvider>
+        <Box component="form" onSubmit={onSubmit} sx={{ mt: 1 }}>
+          {error && (
+            <Alert severity="error" sx={{ mt: 2 }}>
+              {error}
+            </Alert>
+          )}
+          <TextField
+            margin="normal"
+            required
+            fullWidth
+            id="email"
+            label="Email Address"
+            name="email"
+            type="email"
+            autoComplete="email"
+            autoFocus
+            value={userInformation.email}
+            onChange={onChange}
+          />
+          <TextField
+            margin="normal"
+            required
+            fullWidth
+            name="password"
+            label="Password"
+            type="password"
+            id="password"
+            autoComplete="current-password"
+            value={userInformation.password}
+            onChange={onChange}
+          />
+          <Button
+            type="submit"
+            fullWidth
+            variant="contained"
+            sx={{ mt: 3, mb: 2 }}
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? "Signing in..." : "Log In"}
+          </Button>
+          <Link component={RouterLink} to="/register" variant="body2">
+            Don't have an account? Sign Up
+          </Link>
+        </Box>
+      </Paper>
+    </Container>
   );
 }
